@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bro’s Game Hub</title>
+<style>
+:root {
+  --bg-color: #050505;
+  --text-color: #fff;
+  --accent-color: #00f0ff;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;font-family:sans-serif;
+  background:var(--bg-color);
+  color:var(--text-color);
+  transition:background 0.6s,color 0.6s;
+  overflow-x:hidden;min-height:100vh;
+}
+#bgCanvas{
+  position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;background:var(--bg-color);
+}
+header{
+  background:rgba(0,0,0,0.9);text-align:center;padding:25px;
+  border-bottom:1px solid var(--accent-color);
+  box-shadow:0 0 8px var(--accent-color);
+  position:sticky;top:0;z-index:100;
+}
+h1{margin:0;font-size:2.5em;letter-spacing:2px;text-shadow:0 0 6px var(--accent-color);}
+nav{display:flex;justify-content:center;gap:15px;flex-wrap:wrap;margin-top:15px;}
+nav button{
+  background:none;border:1px solid var(--accent-color);
+  color:var(--accent-color);padding:10px 18px;border-radius:10px;
+  cursor:pointer;font-weight:bold;transition:0.3s;
+}
+nav button:hover,nav button.active{
+  background:var(--accent-color);color:#000;
+  box-shadow:0 0 10px var(--accent-color);
+}
+section{
+  display:none;padding:40px;margin:40px auto;max-width:900px;
+  background:rgba(0,0,0,0.88);border-radius:16px;border:1px solid rgba(255,255,255,0.05);
+  backdrop-filter:blur(6px);box-shadow:inset 0 0 25px rgba(0,0,0,0.6);
+  animation:fadeIn 0.5s ease-in-out;
+}
+section.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+.game-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:25px;}
+.game-card{perspective:1000px;}
+.card-inner{position:relative;width:100%;transform-style:preserve-3d;transition:transform 0.8s ease;}
+.game-card:hover .card-inner{transform:rotateY(180deg);}
+.card-front,.card-back{backface-visibility:hidden;position:absolute;width:100%;top:0;left:0;border-radius:12px;}
+.card-front img{width:100%;border-radius:12px;}
+.card-back{
+  transform:rotateY(180deg);background:rgba(0,0,0,0.8);
+  display:flex;flex-direction:column;justify-content:center;align-items:center;padding:15px;
+}
+.download-btn{margin-top:10px;background:var(--accent-color);border:none;padding:10px 20px;border-radius:8px;color:#000;font-weight:bold;cursor:pointer;transition:0.3s;}
+.download-btn:hover{background:#fff;color:var(--accent-color);box-shadow:0 0 8px var(--accent-color);}
+.theme-container{display:flex;flex-wrap:wrap;gap:15px;justify-content:center;margin-top:30px;}
+.theme-btn{width:120px;padding:12px;border:none;border-radius:8px;font-weight:bold;cursor:pointer;color:#fff;transition:transform 0.3s;}
+.theme-btn:hover{transform:scale(1.1);}
+footer{text-align:center;padding:20px;border-top:1px solid var(--accent-color);background:rgba(0,0,0,0.85);backdrop-filter:blur(3px);box-shadow:0 0 6px var(--accent-color);}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<header>
+  <h1>🎮 Bro’s Game Hub</h1>
+  <nav>
+    <button class="tab-btn active" data-tab="home">Home</button>
+    <button class="tab-btn" data-tab="games">Our Games</button>
+    <button class="tab-btn" data-tab="themes">Themes</button>
+    <button class="tab-btn" data-tab="about">About Us</button>
+    <button class="tab-btn" data-tab="contact">Contact</button>
+    <button class="tab-btn" data-tab="support">Support Us</button>
+  </nav>
+</header>
+
+<section id="home" class="active">
+<h2>Welcome to Bro’s Game Hub 🚀</h2>
+<p>Download and play our Godot-made games — totally free! Explore futuristic worlds, pixel adventures, and high-speed chases!</p>
+</section>
+
+<section id="games">
+<h2>Our Games</h2>
+<div class="game-grid" id="gameGrid"></div>
+</section>
+
+<section id="themes">
+<h2>Customize Your Theme 🌈</h2>
+<p>Choose a style that matches your vibe!</p>
+<div class="theme-container" id="themeContainer"></div>
+</section>
+
+<section id="about">
+<h2>About Us</h2>
+<p>Hey! We’re a small indie duo — a bro and bro team — making cool games with Godot! Free games for all! 🎮💥</p>
+</section>
+
+<section id="contact">
+<h2>Contact</h2>
+<p>Drop us a message at: <strong>contact: @brosgamehub.dev</strong></p>
+</section>
+
+<section id="support">
+<h2>Support Us ❤️</h2>
+<p>Share our games or follow our YouTube! Every bit of support helps.</p>
+</section>
+
+<footer>© 2025 Bro’s Game Hub | Made with ❤️, Godot & coffee ☕</footer>
+
+<script>
+// GRID BG
+const root=document.documentElement;
+const canvas=document.getElementById("bgCanvas");
+const ctx=canvas.getContext("2d");
+function resizeCanvas(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}
+window.addEventListener("resize",resizeCanvas);resizeCanvas();
+let hueShift=0,offsetX=0,offsetY=0;
+function drawGrid(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const spacing=25;ctx.lineWidth=0.6;ctx.shadowBlur=1.5;
+  let accent=getComputedStyle(root).getPropertyValue("--accent-color").trim();
+  if(accent.includes("hsl")) accent=`hsl(${hueShift},100%,60%)`;
+  ctx.strokeStyle=accent;ctx.shadowColor=accent;
+  offsetX+=0.25; offsetY+=0.25;
+  for(let x=-spacing;x<canvas.width+spacing;x+=spacing){ctx.beginPath();ctx.moveTo(x+offsetX%spacing,0);ctx.lineTo(x+offsetX%spacing,canvas.height);ctx.stroke();}
+  for(let y=-spacing;y<canvas.height+spacing;y+=spacing){ctx.beginPath();ctx.moveTo(0,y+offsetY%spacing);ctx.lineTo(canvas.width,y+offsetY%spacing);ctx.stroke();}
+  hueShift=(hueShift+1)%360;requestAnimationFrame(drawGrid);
+}
+drawGrid();
+
+// TABS
+const tabs=document.querySelectorAll(".tab-btn");
+const sections=document.querySelectorAll("section");
+tabs.forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    tabs.forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    const tab=btn.getAttribute("data-tab");
+    sections.forEach(sec=>sec.classList.remove("active"));
+    document.getElementById(tab).classList.add("active");
+  });
+});
+
+// THEMES
+const themes=[
+  {name:"Neon Blue",accent:"#00f0ff",bg:"#050505",text:"#fff"},
+  {name:"Cyber Purple",accent:"#b400ff",bg:"#080010",text:"#fff"},
+  {name:"Matrix Green",accent:"#00ff88",bg:"#001200",text:"#b3ffcc"},
+  {name:"RGB Madness",accent:"hsl(0,100%,60%)",bg:"#000",text:"#fff",rgb:true}
+];
+const themeContainer=document.getElementById("themeContainer");
+let rgbInterval;
+themes.forEach(theme=>{
+  const btn=document.createElement("button");
+  btn.className="theme-btn";btn.textContent=theme.name;btn.style.background=theme.accent;
+  btn.addEventListener("click",()=>setTheme(theme));
+  themeContainer.appendChild(btn);
+});
+function setTheme(theme){
+  clearInterval(rgbInterval);
+  if(theme.rgb){
+    let hue=0;
+    rgbInterval=setInterval(()=>{
+      hue=(hue+3)%360;
+      root.style.setProperty("--accent-color",`hsl(${hue},100%,60%)`);
+    },80);
+    root.style.setProperty("--bg-color","#000");root.style.setProperty("--text-color","#fff");
+  } else{
+    root.style.setProperty("--accent-color",theme.accent);
+    root.style.setProperty("--bg-color",theme.bg);
+    root.style.setProperty("--text-color",theme.text);
+  }
+}
+
+// DYNAMIC GAMES
+const gameGrid=document.getElementById("gameGrid");
+const games=[
+  {img:"Shadow_realms.jpg",title:"Shadow Realms",desc:"Fast-paced action in a mysterious world",link:"https://mediafire.com/your-link-here"},
+  {img:"neondrift.png",title:"Neon Drift",desc:"Race through the future — dodge, drift, dominate!",link:"https://mediafire.com/your-link-here"},
+  {img:"pixellegends.png",title:"Pixel Legends",desc:"Retro vibe meets modern chaos. Are you ready?",link:"https://mediafire.com/your-link-here"}
+];
+function createGameCards(){
+  gameGrid.innerHTML="";
+  games.forEach(game=>{
+    const card=document.createElement("div");card.className="game-card";
+    card.innerHTML=`a
+      <div class="card-inner">
+        <div class="card-front"><img src="${game.img}" alt="${game.title}"></div>
+        <div class="card-back"><h3>${game.title}</h3><p>${game.desc}</p>
+        <button class="download-btn" onclick="window.open('${game.link}','_blank')">Download</button></div>
+      </div>`;
+    gameGrid.appendChild(card);
+  });
+}
+createGameCards();
+
+// SECRET CONSOLE
+let consoleActive=false;
+const secretConsole=document.createElement("div");
+secretConsole.style.cssText="position:fixed;bottom:0;left:0;width:100%;height:200px;background:#000c;color:#0f0;font-family:monospace;overflow:auto;padding:10px;display:none;z-index:999;";
+document.body.appendChild(secretConsole);
+document.addEventListener("keydown",e=>{
+  if(e.key==="~"){consoleActive=!consoleActive;secretConsole.style.display=consoleActive?"block":"none";if(consoleActive)typeConsole();}
+});
+function typeConsole(){
+  const lines=["Initializing shaders...","Loading cyber-grid...","Compiling neon AI...","Ready for Bro Commands"];
+  let i=0,charIndex=0;
+  function nextChar(){
+    if(!consoleActive) return;
+    if(charIndex<lines[i].length){secretConsole.innerHTML+=lines[i][charIndex++];secretConsole.scrollTop=secretConsole.scrollHeight;setTimeout(nextChar,40);}
+    else{secretConsole.innerHTML+="<br>";charIndex=0;i=(i+1)%lines.length;setTimeout(nextChar,500);}
+  }
+  nextChar();
+}
+</script>
+</body>
+</html>
